@@ -17,7 +17,7 @@ Kotlin ve Jetpack Compose ile yazıldı. İnternet izni istemez.
 - `astro/` Yıldız zamanı, gezegen, Ay ve Güneş hesapları
 - `data/` Yıldız ve takımyıldız kataloğu
 - `ui/` Compose ekranları ve gökyüzü çizimi
-- `docs/` Canlı tanıtım sayfası ve APK
+- `docs/` Tarayıcıda çalışan sürüm (`dene.html`), tanıtım sayfası ve APK
 - `SkyViewModel.kt` Uygulamanın durumu, zaman, kamera ve gözlem defteri
 
 Not: Dokunulabilen yıldızlar gerçek konumlarındadır. Arka plandaki sönük noktalar ve kayan yıldızlar temsilidir.

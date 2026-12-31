@@ -1,0 +1,61 @@
+// Gökkubbe hesap ve çizim motoru: Astronomy.kt ve SkyRenderer.kt dosyalarının tarayıcı karşılığı
+const R=Math.PI/180,sn=d=>Math.sin(d*R),cs=d=>Math.cos(d*R),n360=d=>((d%360)+360)%360,EPS=23.43928;
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)};
+const sph=(l,b)=>[cs(b)*cs(l),cs(b)*sn(l),sn(b)],yon=(a,h)=>[cs(h)*sn(a),cs(h)*cs(a),sn(h)];
+const G={city:SE[0],az:125,alt:36,fov:75,speed:1,off:0,live:true,lines:true,target:null,fly:false,cam:null};
+const simdi=()=>Date.now()+G.off,JD=ms=>ms/864e5+2440587.5,LST=ms=>n360(280.46061837+360.98564736629*(JD(ms)-2451545)+G.city[2]);
+const ekv=v=>[v[0],v[1]*cs(EPS)-v[2]*sn(EPS),v[1]*sn(EPS)+v[2]*cs(EPS)],EL=Object.fromEntries(P);
+function helio(k,t){const e=i=>k[i]+k[i+6]*t,a=e(0),ec=e(1),I=e(2),n=e(5),w=e(4)-n,m=n360(e(3)-e(4))*R;let E=m+ec*Math.sin(m);for(let i=0;i<8;i++)E-=(E-ec*Math.sin(E)-m)/(1-ec*Math.cos(E));
+  const x=a*(Math.cos(E)-ec),y=a*Math.sqrt(1-ec*ec)*Math.sin(E),u=x*cs(w)-y*sn(w),v=x*sn(w)+y*cs(w);return[u*cs(n)-v*sn(n)*cs(I),u*sn(n)+v*cs(n)*cs(I),v*sn(I)]}
+/** Cismin J2000 ekvatoral yönü ve AB cinsinden uzaklığı */
+function konum(o,ms){if(o.v)return[o.v,0];const t=(JD(ms)-2451545)/36525;
+  if(o.id=='MOON'){const lon=218.32+481267.881*t+6.29*sn(135+477198.87*t)-1.27*sn(259.3-413335.36*t)+.66*sn(235.7+890534.22*t)+.21*sn(269.9+954397.74*t)-.19*sn(357.5+35999.05*t)-.11*sn(186.5+966404.03*t)-1.397*t,
+    lat=5.13*sn(93.3+483202.02*t)+.28*sn(228.2+960400.89*t)-.28*sn(318.3+6003.15*t)-.17*sn(217.6-407332.21*t),
+    p=.9508+.0518*cs(135+477198.87*t)+.0095*cs(259.3-413335.36*t)+.0078*cs(235.7+890534.22*t)+.0028*cs(269.9+954397.74*t);return[ekv(sph(lon,lat)),6378.14/sn(p)/149597870.7]}
+  const d=helio(EL.DUNYA,t),g=o.id=='SUN'?d.map(x=>-x):helio(EL[o.id],t).map((x,i)=>x-d[i]);return[unit(ekv(g)),Math.hypot(...g)]}
+const ufukV=(v,l)=>{const x=v[0]*cs(l)+v[1]*sn(l),y=-v[0]*sn(l)+v[1]*cs(l),a=G.city[1];return[y,-sn(a)*x+cs(a)*v[2],cs(a)*x+sn(a)*v[2]]};
+const altOf=v=>Math.asin(Math.max(-1,Math.min(1,v[2])))/R,azOf=v=>n360(Math.atan2(v[0],v[1])/R);
+const ufuk=(o,ms=simdi())=>{const v=ufukV(konum(o,ms)[0],LST(ms));if(o.id!='MOON')return v;const a=altOf(v);return yon(azOf(v),a-.95*cs(a))};
+function ayEvresi(ms=simdi()){const s=konum(GUNES,ms)[0],m=konum(AY,ms)[0],i=(1-dot(s,m))/2,b=dot(cross(s,m),ekv([0,0,1]))>0;
+  return{i,b,ad:i<.03?'Yeni Ay':i>.97?'Dolunay':i>=.45&&i<=.55?(b?'İlk Dördün':'Son Dördün'):i<.5?(b?'Büyüyen Hilal':'Küçülen Hilal'):(b?'Büyüyen Şişkin Ay':'Küçülen Şişkin Ay')}}
+function dogusBatis(o,ms=simdi()){const s=Array.from({length:97},(_,i)=>altOf(ufuk(o,ms+i*9e5)));let d=null,b=null;for(let i=0;i<96;i++){const z=ms+(i+s[i]/(s[i]-s[i+1]))*9e5;if(d===null&&s[i]<0&&s[i+1]>=0)d=z;if(b===null&&s[i]>=0&&s[i+1]<0)b=z}return{s,d,b}}
+const STAR=S.map(([id,ad,con,ra,dec,m,ly,c])=>({id,ad,tur:'Yıldız',con,v:sph(ra,dec),m,ly,c,h:H[id]})),ix=Object.fromEntries(STAR.map(s=>[s.id,s]));
+const PLAN=PB.map(([id,ad,m,c,h])=>({id,ad,tur:'Gezegen',m,c,h})),GUNES={id:'SUN',ad:'Güneş',tur:'Yıldızımız',m:-26.7,c:OZ.sun[0],h:OZ.sun[1]},AY={id:'MOON',ad:'Ay',tur:'Uydu',m:-12,c:OZ.moon[0],h:OZ.moon[1]},M31={id:'M31',ad:'Andromeda Galaksisi',tur:'Galaksi',con:'AND',v:sph(10.68,41.27),m:3.4,ly:25e5,c:OZ.andromeda[0],h:OZ.andromeda[1]};
+const HEPSI=[GUNES,AY,...PLAN,...STAR,M31],BUL=Object.fromEntries(HEPSI.map(o=>[o.id,o])),TK=Object.fromEntries(C.map(c=>[c[0],c]));
+const gunduz=()=>ufuk(GUNES)[2]>-.1;
+function aksam(){const d=new Date(Date.now()+108e5);G.off=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),18)-Date.now();G.live=false}   // Türkiye UTC+3: 21.00 = 18.00 UTC
+if(gunduz())aksam();
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,pole=sph(192.8595,27.1283),mer=sph(266.405,-28.936),yan=cross(pole,mer);
+const gal=(l,b)=>{const v=sph(l,b);return[0,1,2].map(i=>mer[i]*v[0]+yan[i]*v[1]+pole[i]*v[2])};
+const toz=Array.from({length:1100},(_,i)=>({v:i<650?gal(rnd()*360,(rnd()-rnd())*16):sph(rnd()*360,Math.asin(rnd()*2-1)/R),r:.4+rnd()*.7,a:.15+rnd()*.45})),bulut=Array.from({length:80},(_,i)=>gal(i*4.5,(rnd()-.5)*9));
+const parla={};function hale(g,p,q,c,a){let b=parla[c];if(!b){b=parla[c]=document.createElement('canvas');b.width=b.height=96;const x=b.getContext('2d'),d=x.createRadialGradient(48,48,0,48,48,48);d.addColorStop(0,c);d.addColorStop(.22,c+'59');d.addColorStop(.55,c+'14');d.addColorStop(1,c+'00');x.fillStyle=d;x.fillRect(0,0,96,96)}g.globalAlpha=a;g.globalCompositeOperation='lighter';g.drawImage(b,p[0]-q,p[1]-q,q*2,q*2);g.globalCompositeOperation='source-over';g.globalAlpha=1}
+function ayCiz(g,x,y,r,i,a){g.save();g.translate(x,y);g.rotate(a);g.fillStyle='#1b2140';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.fillStyle='#f6f3e7';g.beginPath();g.arc(0,0,r,-Math.PI/2,Math.PI/2);const k=1-2*i;for(let j=32;j>=0;j--){const t=Math.PI*(j/32-.5);g.lineTo(r*Math.cos(t)*k,r*Math.sin(t))}g.fill();g.restore()}
+const kamera=()=>G.cam||{r:[cs(G.az),-sn(G.az),0],u:[-sn(G.alt)*sn(G.az),-sn(G.alt)*cs(G.az),cs(G.alt)],f:yon(G.az,G.alt)};
+
+/** Gökyüzünü canvas'a bağlar. sec(o): dokunulan cisim, kare(ms): her karede çağrılır. */
+function gokBaslat(cv,sec,kareCb){const g=cv.getContext('2d'),az=matchMedia('(prefers-reduced-motion:reduce)').matches;let W=0,Y=0,k=1,last=0,hits=[];
+  const boy=()=>{const d=Math.min(2,devicePixelRatio);W=cv.clientWidth;Y=cv.clientHeight;cv.width=W*d;cv.height=Y*d;g.setTransform(d,0,0,d,0,0)};new ResizeObserver(boy).observe(cv);boy();
+  const yaz=(t,x,y,c,o)=>{g.font=o;g.fillStyle=c;g.fillText(t,x,y)},ic=(p,m=60)=>p&&p[0]>-m&&p[1]>-m&&p[0]<W+m&&p[1]<Y+m,nokta=(p,q,c)=>{g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],q,0,7);g.fill()};
+  function ciz(ms,t){const l=LST(ms),K=kamera(),pr=v=>{const z=dot(v,K.f);if(z<-.3)return null;const s=2*k/(1+z);return[W/2+dot(v,K.r)*s,Y/2-dot(v,K.u)*s]};k=Math.max(W,Y*.55)/2/(2*Math.tan(G.fov/4*R));const pd=k*R,zm=Math.min(3,Math.max(.7,75/G.fov));hits=[];
+    const bg=g.createLinearGradient(0,0,0,Y);bg.addColorStop(0,'#03040d');bg.addColorStop(.5,'#080c24');bg.addColorStop(1,'#101a3e');g.fillStyle=bg;g.fillRect(0,0,W,Y);g.textAlign='center';
+    bulut.forEach(v=>{const p=pr(ufukV(v,l));if(ic(p,300))hale(g,p,15*pd,'#5566c8',.17)});toz.forEach(d=>{const p=pr(ufukV(d.v,l));if(ic(p,4)){g.globalAlpha=d.a;nokta(p,d.r,'#cbd6ff')}});g.globalAlpha=1;STAR.forEach(s=>s.p=pr(ufukV(s.v,l)));
+    if(G.lines){let best=null,bd=Math.min(W,Y)*.45;C.map(c=>{const q=[...new Set(c[3].flat())].map(i=>ix[i].p);if(q.some(p=>!p))return null;const x=q.reduce((a,p)=>a+p[0],0)/q.length,y=q.reduce((a,p)=>a+p[1],0)/q.length,d=Math.hypot(x-W/2,y-Y/2);if(d<bd){bd=d;best=c}return[c,x,Math.max(...q.map(p=>p[1]))]}).filter(Boolean).forEach(([c,x,y])=>{const h=c===best;g.strokeStyle=h?'#b9c4ff':'#6a78c86b';g.lineWidth=h?1.7:1;g.beginPath();
+      c[3].forEach(z=>z.forEach((id,i)=>{if(!i)return;const a=ix[z[i-1]].p,b=ix[id].p,L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2||L>Y*2)return;const m=Math.min(7,L*.2)/L,dx=(b[0]-a[0])*m,dy=(b[1]-a[1])*m;g.moveTo(a[0]+dx,a[1]+dy);g.lineTo(b[0]-dx,b[1]-dy)}));g.stroke();yaz(c[1],x,y+36,h?'#ffd479':'#8f9bdd99',(h?'italic 19px':'italic 14px')+' Georgia,serif')})}
+    STAR.forEach((s,i)=>{const p=s.p;if(!ic(p))return;const q=Math.min(6,Math.max(1,4.6-s.m*.78))*(.75+zm*.25),w=1+.13*Math.sin(t*(2.2+i%5*.6)+i*1.7);hale(g,p,q*3.4*w,s.c,.75);nokta(p,q*.42,'#fff');if(s.m<1.7||G.fov<38)yaz(s.ad,p[0],p[1]+q*2+13,'#e8ecffdd','13px system-ui');hits.push([p,s])});
+    {const p=pr(ufukV(M31.v,l));if(ic(p)){hale(g,p,15*zm,M31.c,.6);if(G.fov<60)yaz(M31.ad,p[0],p[1]+24,M31.c,'13px system-ui');hits.push([p,M31])}}
+    [GUNES,AY,...PLAN].forEach(o=>{const p=pr(ufuk(o,ms));if(!ic(p,200))return;hits.push([p,o]);if(o==GUNES){hale(g,p,90,'#ffb347',1);nokta(p,15,'#fff4d6')}else if(o==AY){hale(g,p,60,'#bfcbff',.55);const s=pr(ufuk(GUNES,ms));ayCiz(g,p[0],p[1],13,ayEvresi(ms).i,s?Math.atan2(s[1]-p[1],s[0]-p[0]):0)}else{const q=Math.min(7.5,Math.max(2,5.6-o.m*.55));hale(g,p,q*4,o.c,.8);nokta(p,q*.75,o.c);if(o.id=='SATURN'){g.strokeStyle=o.c;g.lineWidth=1.3;g.beginPath();g.ellipse(p[0],p[1],q*1.7,q*.45,0,0,7);g.stroke()}}yaz(o.ad,p[0],p[1]+(o.tur=='Gezegen'?26:34),'#ffd479','14px system-ui')});
+    const tp=a=>2.2+1.3*sn(a*3+20)+.8*sn(a*7)+.35*sn(a*19);g.fillStyle='#040610f2';g.beginPath();for(let a=0;a<360;a+=3){const z=[[tp(a),tp(a+3)],[-25,-25],[-55,-55],[-90,-90]];for(let i=0;i<3;i++){const q=[yon(a,z[i][0]),yon(a+3,z[i][1]),yon(a+3,z[i+1][1]),yon(a,z[i+1][0])].map(pr);if(q.some(p=>!p))continue;g.moveTo(...q[0]);q.slice(1).forEach(p=>g.lineTo(...p));g.closePath()}}g.fill();
+    ['K','KD','D','GD','G','GB','B','KB'].forEach((s,i)=>{const p=pr(yon(i*45,-2.5));if(ic(p))yaz(s,p[0],p[1],i?'#b4beea':'#ff8a7a','15px system-ui')});
+    if(G.target){const v=ufuk(G.target,ms),p=pr(v);g.strokeStyle=g.fillStyle='#ffd479';if(ic(p,0)){const u=t%1.6/1.6;g.lineWidth=1.6;g.beginPath();g.arc(p[0],p[1],20,0,7);g.stroke();g.globalAlpha=1-u;g.beginPath();g.arc(p[0],p[1],20+22*u,0,7);g.stroke();g.globalAlpha=1}else{const a=Math.atan2(-dot(v,K.u),dot(v,K.r)),q=Math.min(W,Y)*.36;g.save();g.translate(W/2,Y/2);g.rotate(a);g.beginPath();g.moveTo(q,0);g.lineTo(q-22,12);g.lineTo(q-22,-12);g.fill();g.restore();yaz(G.target.ad+': '+Math.round(Math.acos(Math.max(-1,Math.min(1,dot(v,K.f))))/R)+'°',W/2+Math.cos(a)*(q-52),Y/2+Math.sin(a)*(q-52),'#ffd479','14px system-ui')}}}
+  function kare(n){const dt=Math.min(.1,(n-last)/1e3||0);last=n;if(G.speed>1)G.off+=(G.speed-1)*dt*1e3;const ms=simdi();if(G.fly&&G.target&&!G.cam){const v=ufuk(G.target,ms),d=((azOf(v)-G.az+540)%360)-180,e=altOf(v)-G.alt,q=az?1:1-Math.exp(-3.5*dt);G.az=n360(G.az+d*q);G.alt+=e*q;G.fov+=(55-G.fov)*q;if(Math.abs(d)<.2&&Math.abs(e)<.2)G.fly=false}
+    if(!document.hidden&&W&&cv.getBoundingClientRect().bottom>0){ciz(ms,az?0:n/1e3);kareCb&&kareCb(ms)}requestAnimationFrame(kare)}requestAnimationFrame(kare);
+  const pt=new Map;let yol=0,ara=0;const zoom=f=>{G.fly=false;G.fov=Math.min(110,Math.max(12,G.fov*f))};
+  cv.addEventListener('pointerdown',e=>{pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size==1)yol=0;ara=0;try{cv.setPointerCapture(e.pointerId)}catch{}});
+  cv.addEventListener('pointermove',e=>{const b=pt.get(e.pointerId);if(!b)return;const x=e.clientX-b[0],y=e.clientY-b[1];pt.set(e.pointerId,[e.clientX,e.clientY]);yol+=Math.abs(x)+Math.abs(y);if(pt.size==2){const[a,c]=[...pt.values()],d=Math.hypot(a[0]-c[0],a[1]-c[1]);if(ara)zoom(ara/d);ara=d;return}if(G.cam||yol<4)return;G.fly=false;G.az=n360(G.az-x/(k*R)/Math.max(.25,cs(G.alt)));G.alt=Math.min(89,Math.max(-30,G.alt+y/(k*R)))});
+  const bit=e=>{const v=pt.delete(e.pointerId);ara=0;if(!v||e.type!='pointerup'||yol>8||pt.size)return;const b=cv.getBoundingClientRect(),q=hits.map(([p,o])=>[Math.hypot(p[0]-e.clientX+b.left,p[1]-e.clientY+b.top),o]).filter(h=>h[0]<30).sort((a,c)=>a[0]+Math.max(-4,Math.min(6,a[1].m))*1.5-c[0]-Math.max(-4,Math.min(6,c[1].m))*1.5)[0];sec(q?q[1]:null)};cv.addEventListener('pointerup',bit);cv.addEventListener('pointercancel',bit);
+  if(cv.dataset.zoom!==undefined)cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false})}
+const saatF=new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit'}),gunF=new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',day:'numeric',month:'long',year:'numeric'}),sayi=(x,d=0)=>x.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const yilNow=()=>+new Date(simdi()).getUTCFullYear(),olay=y=>{const o=TA.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]-y)?b:a);return Math.abs(o[0]-y)<=Math.max(2,Math.trunc((2026-y)/40))?o:null};
+function isik(o){if(o.id=='M31')return'Gördüğün ışık yaklaşık 2,5 milyon yıl önce yola çıktı. O sırada Dünya\'da henüz modern insan yoktu.';
+  if(!o.ly){const au=konum(o,simdi())[1],s=au*499,km=au*149597870.7;return`Şu an ${km<1e6?sayi(km/1e3)+' bin':sayi(km/1e6)+' milyon'} km uzakta. Işığı sana ${s<60?sayi(s,1)+' saniye':s<3600?sayi(s/60)+' dakika':sayi(s/3600,1)+' saat'} içinde ulaşıyor.`}
+  const y=yilNow()-Math.trunc(o.ly),e=olay(y);return`${sayi(o.ly,o.ly<100?1:0)} ışık yılı uzakta. Gördüğün ışık yaklaşık ${y>0?y+' yılında':sayi(o.ly)+' yıl önce'} yola çıktı.${e?` O dönemde ${e[1]} (${e[0]<0?'MÖ '+-e[0]:e[0]}).`:''}`}
