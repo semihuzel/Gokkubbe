@@ -1,0 +1,6 @@
+<resources>
+    <color name="gece">#FF050714</color>
+    <style name="Theme.Gokkubbe" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/gece</item>
+    </style>
+</resources>
